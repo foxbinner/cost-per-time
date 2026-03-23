@@ -1,0 +1,1160 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cost Per Time</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #090909;
+        --surface: #141414;
+        --border: #2a2a2a;
+        --border2: #3a3a3a;
+        --accent: #c8f135;
+        --adim: rgba(200, 241, 53, 0.08);
+        --text: #f0f0f0;
+        --sub: #888;
+        --muted: #555;
+        --danger: #ff4040;
+        --mono: "JetBrains Mono", monospace;
+        --sans: "DM Sans", sans-serif;
+        --r: 4px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: radial-gradient(circle, #1d1d1d 1px, transparent 1px);
+        background-size: 28px 28px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* ── screens ── */
+      .screen {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        transition:
+          opacity 0.3s ease,
+          transform 0.3s ease;
+        z-index: 1;
+      }
+      .screen.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #screenSetup.hidden {
+        transform: translateX(-28px);
+      }
+      #screenRun.hidden {
+        transform: translateX(28px);
+      }
+      #screenSummary.hidden {
+        transform: translateX(28px);
+      }
+      #screenInvalid.hidden {
+        transform: translateY(12px);
+      }
+
+      /* ── brand ── */
+      .brand {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        color: var(--accent);
+        text-transform: uppercase;
+      }
+      .brand-dot {
+        color: var(--sub);
+      }
+
+      /* ── ghost button ── */
+      .btn-ghost {
+        background: none;
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        color: var(--sub);
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.15em;
+        padding: 7px 14px;
+        cursor: pointer;
+        text-transform: uppercase;
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+      }
+      .btn-ghost:hover {
+        color: var(--text);
+        border-color: var(--border2);
+      }
+
+      /* ══ SETUP ══ */
+      .setup-wrap {
+        width: 100%;
+        max-width: 400px;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        padding: 3px;
+        gap: 3px;
+        margin-bottom: 10px;
+      }
+      .tab {
+        padding: 9px 0;
+        background: none;
+        border: none;
+        border-radius: calc(var(--r) - 1px);
+        color: var(--sub);
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .tab.active {
+        background: var(--adim);
+        color: var(--accent);
+        border: 1px solid rgba(200, 241, 53, 0.15);
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      /* countdown inputs */
+      .cd-wrap {
+        display: none;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 4px;
+      }
+      .cd-wrap.visible {
+        display: flex;
+      }
+
+      .cd-seg {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .cd-seg label {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        color: var(--sub);
+        text-transform: uppercase;
+        text-align: center;
+      }
+      .cd-seg input {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 32px;
+        font-weight: 300;
+        padding: 8px 4px;
+        text-align: center;
+        width: 100%;
+        outline: none;
+        appearance: textfield;
+        -moz-appearance: textfield;
+        transition: border-color 0.15s;
+      }
+      .cd-seg input::-webkit-inner-spin-button,
+      .cd-seg input::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+      }
+      .cd-seg input::placeholder {
+        color: var(--muted);
+      }
+      .cd-seg input:focus {
+        border-color: rgba(200, 241, 53, 0.4);
+      }
+
+      .cd-sep {
+        font-family: var(--mono);
+        font-size: 22px;
+        font-weight: 300;
+        color: var(--sub);
+        align-self: flex-end;
+        padding-bottom: 9px;
+        flex-shrink: 0;
+      }
+
+      /* input rows */
+      .row {
+        display: flex;
+        align-items: stretch;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        overflow: hidden;
+        transition: border-color 0.15s;
+      }
+      .row:focus-within {
+        border-color: rgba(200, 241, 53, 0.3);
+      }
+
+      .row-tag {
+        padding: 0 12px;
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        color: var(--sub);
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        white-space: nowrap;
+        flex-shrink: 0;
+        border-right: 1px solid var(--border);
+      }
+      .row input,
+      .row select {
+        flex: 1;
+        background: none;
+        border: none;
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 400;
+        padding: 11px 12px;
+        outline: none;
+        min-width: 0;
+      }
+      .row input::placeholder {
+        color: var(--muted);
+      }
+      .row select {
+        appearance: none;
+        cursor: pointer;
+        color: var(--accent);
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        border-left: 1px solid var(--border);
+        flex: 0 0 auto;
+        padding: 11px 28px 11px 12px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23666'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+      }
+      .row select option {
+        background: #141414;
+      }
+
+      .note-wrap {
+        position: relative;
+      }
+      .note-wrap .row input {
+        padding-right: 40px;
+      }
+      .note-counter {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--sub);
+        pointer-events: none;
+        transition: color 0.15s;
+      }
+      .note-counter.warn {
+        color: #ff8040;
+      }
+
+      .btn-start {
+        width: 100%;
+        padding: 13px;
+        background: var(--accent);
+        border: none;
+        border-radius: var(--r);
+        color: #0a0a0a;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        cursor: pointer;
+        margin-top: 4px;
+        transition: opacity 0.15s;
+      }
+      .btn-start:hover {
+        opacity: 0.88;
+      }
+
+      .btn-share {
+        width: 100%;
+        padding: 11px;
+        background: none;
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        color: var(--sub);
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+      }
+      .btn-share:hover {
+        color: var(--text);
+        border-color: var(--border2);
+      }
+
+      .share-msg {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        color: var(--sub);
+        text-align: right;
+        min-height: 16px;
+        margin-top: 6px;
+      }
+
+      /* ══ RUN ══ */
+      .run-wrap {
+        width: 100%;
+        max-width: 480px;
+        display: flex;
+        flex-direction: column;
+        padding-bottom: 16px;
+      }
+
+      .run-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 36px;
+      }
+      .run-mode-label {
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.3em;
+        color: var(--sub);
+        text-transform: uppercase;
+      }
+
+      .timer {
+        font-family: var(--mono);
+        font-size: clamp(58px, 14vw, 96px);
+        font-weight: 300;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        color: var(--text);
+        transition: color 0.25s;
+        text-align: center;
+      }
+      .timer.active {
+        color: var(--accent);
+      }
+      .timer.danger {
+        color: var(--danger);
+        animation: pulse 0.5s ease infinite alternate;
+      }
+      @keyframes pulse {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0.25;
+        }
+      }
+
+      .cost-block {
+        margin-top: 20px;
+      }
+      .cost-label {
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.25em;
+        color: var(--sub);
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .cost-value {
+        font-family: var(--mono);
+        font-size: 28px;
+        font-weight: 300;
+        color: var(--accent);
+        line-height: 1;
+      }
+      .cost-value .cost-unit {
+        font-size: 0.42em;
+        color: var(--sub);
+        letter-spacing: 0.1em;
+        margin-left: 5px;
+      }
+
+      .run-note {
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--sub);
+        font-style: italic;
+        min-height: 18px;
+        letter-spacing: 0.02em;
+        text-align: right;
+      }
+
+      .divider {
+        width: 100%;
+        height: 1px;
+        background: var(--border);
+        margin: 24px 0 12px;
+      }
+
+      /* ══ SUMMARY ══ */
+      .summary-wrap {
+        width: 100%;
+        max-width: 420px;
+      }
+
+      .summary-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 28px;
+      }
+
+      .summary-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        opacity: 0.6;
+        flex-shrink: 0;
+      }
+      .status-text {
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.2em;
+        color: var(--sub);
+        text-transform: uppercase;
+      }
+
+      .summary-duration {
+        font-family: var(--mono);
+        font-size: clamp(40px, 10vw, 64px);
+        font-weight: 300;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        color: var(--text);
+        margin-bottom: 20px;
+      }
+
+      .summary-note {
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--sub);
+        font-style: italic;
+        margin-bottom: 16px;
+        letter-spacing: 0.02em;
+      }
+
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--r);
+        overflow: hidden;
+      }
+      .stat-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      .stat-row:last-child {
+        border-bottom: none;
+      }
+      .stat-key {
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.15em;
+        color: var(--sub);
+        text-transform: uppercase;
+      }
+      .stat-val {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--text);
+      }
+      .stat-val.accent {
+        color: var(--accent);
+      }
+
+      /* ══ INVALID ══ */
+      .invalid-wrap {
+        width: 100%;
+        max-width: 340px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 14px;
+      }
+      .invalid-icon {
+        font-size: 30px;
+        opacity: 0.35;
+      }
+      .invalid-title {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        color: var(--text);
+      }
+      .invalid-sub {
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--sub);
+        line-height: 1.65;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ══ SETUP ══ -->
+    <div class="screen" id="screenSetup">
+      <div class="setup-wrap">
+        <div class="header">
+          <span class="brand"
+            >cost<span class="brand-dot">·</span>per<span class="brand-dot"
+              >·</span
+            >time</span
+          >
+        </div>
+        <div class="tabs">
+          <button class="tab active" id="btnSW" onclick="setMode('stopwatch')">
+            ⏱ Stopwatch
+          </button>
+          <button class="tab" id="btnCD" onclick="setMode('countdown')">
+            ⏳ Countdown
+          </button>
+        </div>
+        <div class="card">
+          <div class="cd-wrap" id="cdWrap">
+            <div class="cd-seg">
+              <label>hr</label>
+              <input type="number" id="cdH" min="0" max="99" placeholder="00" />
+            </div>
+            <div class="cd-sep">:</div>
+            <div class="cd-seg">
+              <label>min</label>
+              <input type="number" id="cdM" min="0" max="59" placeholder="00" />
+            </div>
+            <div class="cd-sep">:</div>
+            <div class="cd-seg">
+              <label>sec</label>
+              <input type="number" id="cdS" min="0" max="59" placeholder="00" />
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="row-tag">Price</span>
+            <input
+              type="number"
+              id="priceInput"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+              oninput="
+                this.value = (this.value.match(/^\d*\.?\d{0,2}/) || [''])[0]
+              "
+            />
+            <select id="priceUnit">
+              <option value="60000">/ min</option>
+              <option value="3600000">/ hr</option>
+              <option value="86400000">/ day</option>
+            </select>
+          </div>
+
+          <div class="note-wrap">
+            <div class="row">
+              <span class="row-tag">Note</span>
+              <input
+                type="text"
+                id="noteInput"
+                placeholder="optional label..."
+                maxlength="20"
+                oninput="updateCounter()"
+              />
+            </div>
+            <span class="note-counter" id="noteCounter">20</span>
+          </div>
+
+          <button class="btn-start" onclick="goRun()">Start →</button>
+          <button class="btn-share" onclick="shareLink()">Share link</button>
+        </div>
+        <div class="share-msg" id="shareMsg"></div>
+      </div>
+    </div>
+
+    <!-- ══ RUN ══ -->
+    <div class="screen hidden" id="screenRun">
+      <div class="run-wrap">
+        <div class="run-bar">
+          <button class="btn-ghost" onclick="goSetup()">← Back</button>
+          <span class="run-mode-label" id="runModeLabel">Stopwatch</span>
+          <button class="btn-ghost" onclick="shareLink()">Share</button>
+        </div>
+        <div class="timer" id="bigTimer">
+          <span id="timerMain">00:00:00</span>
+        </div>
+        <div class="cost-block">
+          <div class="cost-label">cost</div>
+          <div class="cost-value">
+            <span id="costNum">—</span>
+          </div>
+        </div>
+        <div class="run-note" id="runNote"></div>
+        <div class="divider"></div>
+        <div class="share-msg" id="runShareMsg"></div>
+      </div>
+    </div>
+
+    <!-- ══ SUMMARY ══ -->
+    <div class="screen hidden" id="screenSummary">
+      <div class="summary-wrap">
+        <div class="summary-header">
+          <span class="brand"
+            >cost<span class="brand-dot">·</span>per<span class="brand-dot"
+              >·</span
+            >time</span
+          >
+          <button class="btn-ghost" onclick="goSetup()">New timer</button>
+        </div>
+        <div class="summary-status">
+          <div class="status-dot"></div>
+          <span class="status-text">Countdown finished</span>
+        </div>
+        <div class="summary-duration" id="sumDuration">00:00:00</div>
+        <div id="sumNote" class="summary-note" style="display: none"></div>
+        <div class="stat-card">
+          <div class="stat-row">
+            <span class="stat-key">Started</span>
+            <span class="stat-val" id="sumStart">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-key">Ended</span>
+            <span class="stat-val" id="sumEnd">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-key">Duration</span>
+            <span class="stat-val" id="sumDurDetail">—</span>
+          </div>
+          <div class="stat-row" id="sumCostRow" style="display: none">
+            <span class="stat-key">Total cost</span>
+            <span class="stat-val accent" id="sumCost">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ INVALID ══ -->
+    <div class="screen hidden" id="screenInvalid">
+      <div class="invalid-wrap">
+        <div class="invalid-icon">⚠</div>
+        <div class="invalid-title">Invalid link</div>
+        <div class="invalid-sub">
+          This link has been modified or corrupted.<br />The data could not be
+          verified.
+        </div>
+        <button class="btn-ghost" onclick="goSetup()" style="margin-top: 6px">
+          Start fresh
+        </button>
+      </div>
+    </div>
+
+    <script>
+      /* ══ state ══ */
+      let mode = "stopwatch",
+        running = false,
+        elapsed = 0,
+        startTs = null,
+        raf = null,
+        cdTotal = 0;
+
+      /* ══ DOM cache ══ */
+      const $ = (id) => document.getElementById(id);
+      const D = {
+        setup: $("screenSetup"),
+        run: $("screenRun"),
+        summary: $("screenSummary"),
+        invalid: $("screenInvalid"),
+        timer: $("bigTimer"),
+        timerMain: $("timerMain"),
+        costNum: $("costNum"),
+        runNote: $("runNote"),
+        runLabel: $("runModeLabel"),
+        shareMsg: $("shareMsg"),
+        runShareMsg: $("runShareMsg"),
+        noteInput: $("noteInput"),
+        noteCounter: $("noteCounter"),
+        priceInput: $("priceInput"),
+        priceUnit: $("priceUnit"),
+        cdH: $("cdH"),
+        cdM: $("cdM"),
+        cdS: $("cdS"),
+        cdWrap: $("cdWrap"),
+        btnSW: $("btnSW"),
+        btnCD: $("btnCD"),
+        sumDuration: $("sumDuration"),
+        sumStart: $("sumStart"),
+        sumEnd: $("sumEnd"),
+        sumDurDetail: $("sumDurDetail"),
+        sumCost: $("sumCost"),
+        sumCostRow: $("sumCostRow"),
+        sumNote: $("sumNote"),
+      };
+
+      const SCREENS = [D.setup, D.run, D.summary, D.invalid];
+      const showOnly = (el) =>
+        SCREENS.forEach((s) => s.classList.toggle("hidden", s !== el));
+
+      function updateCounter() {
+        const left = 20 - D.noteInput.value.length;
+        D.noteCounter.textContent = left;
+        D.noteCounter.classList.toggle("warn", left <= 5);
+      }
+
+      /* ══════════════════════════════════════════
+         TOKEN FORMAT v2
+         <mainSeg>[.<durSeg>][-<noteSeg>]<globalCk>
+
+         mainSeg  = b62(numStr) + innerCk
+           numStr = [mode:1][ts:10][unit:1][cents:N]
+           innerCk = B62[sum(numStr charCodes) % 62]
+         durSeg   = b62(durSec)        — countdown only
+         noteSeg  = b62(UTF-8 bytes)   — if note non-empty
+         globalCk = B62[sum(body charCodes) % 62]
+                    covers full body — any edit invalidates
+      ══════════════════════════════════════════ */
+      const B62 =
+        "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const b62e = (n) => {
+        if (!n) return "0";
+        let r = "";
+        while (n > 0n) {
+          r = B62[Number(n % 62n)] + r;
+          n /= 62n;
+        }
+        return r;
+      };
+      const b62d = (s) =>
+        s.split("").reduce((a, c) => a * 62n + BigInt(B62.indexOf(c)), 0n);
+      const ckOf = (s) =>
+        B62[s.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % 62];
+
+      const noteEncode = (str) => {
+        if (!str) return "";
+        const bytes = new TextEncoder().encode(str);
+        let n = 0n;
+        for (const b of bytes) n = (n << 8n) | BigInt(b);
+        return b62e(n);
+      };
+      const noteDecode = (enc) => {
+        if (!enc) return "";
+        let n = b62d(enc);
+        const bytes = [];
+        while (n > 0n) {
+          bytes.unshift(Number(n & 0xffn));
+          n >>= 8n;
+        }
+        return new TextDecoder().decode(new Uint8Array(bytes));
+      };
+
+      const UENC = { 60000: 1, 3600000: 2, 86400000: 3 };
+      const UDEC = { 1: "60000", 2: "3600000", 3: "86400000" };
+      const ULBL = { 60000: "/ min", 3600000: "/ hr", 86400000: "/ day" };
+
+      function encodeToken(modeD, ts, durSec, unitMs, priceStr, note) {
+        const u = UENC[unitMs] ?? 0;
+        const c = Math.round(parseFloat(priceStr || 0) * 100);
+        const num = `${modeD}${String(ts).padStart(10, "0")}${u}${c}`;
+        let body = b62e(BigInt(num)) + ckOf(num);
+        if (modeD === 2 && durSec > 0) body += "." + b62e(BigInt(durSec));
+        const ne = noteEncode(note);
+        if (ne) body += "-" + ne;
+        return body + ckOf(body);
+      }
+
+      function decodeToken(raw) {
+        if (!raw || raw.length < 2) return null;
+        try {
+          /* 1. verify global checksum */
+          const body = raw.slice(0, -1);
+          if (ckOf(body) !== raw.slice(-1)) return "tampered";
+
+          /* 2. split note */
+          const di = body.indexOf("-");
+          const core = di < 0 ? body : body.slice(0, di);
+          const noteEnc = di < 0 ? "" : body.slice(di + 1);
+
+          /* 3. split dur */
+          const dot = core.indexOf(".");
+          const mainSeg = dot < 0 ? core : core.slice(0, dot);
+          const durE = dot < 0 ? "" : core.slice(dot + 1);
+
+          /* 4. verify inner checksum */
+          if (mainSeg.length < 2) return null;
+          const num = b62d(mainSeg.slice(0, -1)).toString();
+          if (num.length < 12 || ckOf(num) !== mainSeg.slice(-1))
+            return "tampered";
+
+          /* 5. parse */
+          const md = +num[0];
+          const ts = parseInt(num.slice(1, 11));
+          const u = +num[11];
+          const cents = num.length > 12 ? parseInt(num.slice(12)) : 0;
+          const dur = durE ? Number(b62d(durE)) : 0;
+
+          if (md !== 1 && md !== 2) return "tampered";
+          if (!isFinite(ts)) return null;
+
+          return {
+            mode: md === 2 ? "countdown" : "stopwatch",
+            ts,
+            durSec: dur,
+            u: UDEC[u] || "60000",
+            price: cents / 100,
+            note: noteDecode(noteEnc),
+          };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      /* ══ URL builder ══ */
+      function buildUrl() {
+        let modeD, ts, durSec;
+        if (mode === "stopwatch") {
+          modeD = 1;
+          durSec = 0;
+          const cur = running
+            ? elapsed + (performance.now() - startTs)
+            : elapsed;
+          ts = Math.floor((Date.now() - Math.max(0, cur)) / 1000);
+        } else {
+          modeD = 2;
+          const rem =
+            cdTotal > 0
+              ? running
+                ? Math.max(0, elapsed - (performance.now() - startTs))
+                : Math.max(0, elapsed)
+              : (+D.cdH.value || 0) * 3600000 +
+                (+D.cdM.value || 0) * 60000 +
+                (+D.cdS.value || 0) * 1000;
+          if (rem <= 0) return null;
+          ts = Math.floor((Date.now() + rem) / 1000);
+          durSec = Math.round((cdTotal > 0 ? cdTotal : rem) / 1000);
+        }
+        const tok = encodeToken(
+          modeD,
+          ts,
+          durSec,
+          D.priceUnit.value,
+          D.priceInput.value.trim(),
+          D.noteInput.value.trim(),
+        );
+        return `${location.origin}${location.pathname}?d=${tok}`;
+      }
+
+      /* ══ helpers ══ */
+      const pad2 = (n) => String(n).padStart(2, "0");
+
+      function flash(el, msg) {
+        el.textContent = msg;
+        setTimeout(() => {
+          if (el.textContent === msg) el.textContent = "";
+        }, 2400);
+      }
+
+      const fmtDuration = (sec) =>
+        `${pad2((sec / 3600) | 0)}:${pad2(((sec % 3600) / 60) | 0)}:${pad2(sec % 60)}`;
+
+      function fmtDatetime(ts) {
+        const d = new Date(ts * 1000);
+        return (
+          d.toLocaleDateString(undefined, {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }) +
+          "  " +
+          d.toLocaleTimeString(undefined, {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })
+        );
+      }
+
+      /* ══ summary ══ */
+      function showSummary(data) {
+        const dur = fmtDuration(data.durSec);
+        D.sumDuration.textContent = dur;
+        D.sumStart.textContent = fmtDatetime(data.ts - data.durSec);
+        D.sumEnd.textContent = fmtDatetime(data.ts);
+        D.sumDurDetail.textContent = dur;
+
+        if (data.price > 0) {
+          D.sumCost.textContent = (
+            ((data.durSec * 1000) / parseFloat(data.u)) *
+            data.price
+          ).toFixed(2);
+          D.sumCostRow.style.display = "";
+        } else {
+          D.sumCostRow.style.display = "none";
+        }
+
+        D.sumNote.textContent = data.note ? `"${data.note}"` : "";
+        D.sumNote.style.display = data.note ? "" : "none";
+        showOnly(D.summary);
+      }
+
+      /* ══ mode ══ */
+      function setMode(m) {
+        mode = m;
+        D.btnSW.classList.toggle("active", m === "stopwatch");
+        D.btnCD.classList.toggle("active", m === "countdown");
+        D.cdWrap.classList.toggle("visible", m === "countdown");
+      }
+
+      function setCdInputs(ms) {
+        const t = Math.ceil(Math.max(0, ms) / 1000);
+        D.cdH.value = (t / 3600) | 0;
+        D.cdM.value = ((t % 3600) / 60) | 0;
+        D.cdS.value = t % 60;
+      }
+
+      /* ══ navigation ══ */
+      function goRun(remMs = null, elMs = null, origTotMs = null) {
+        if (mode === "countdown") {
+          const rem = Number.isFinite(remMs)
+            ? Math.max(0, remMs)
+            : (+D.cdH.value || 0) * 3600000 +
+              (+D.cdM.value || 0) * 60000 +
+              (+D.cdS.value || 0) * 1000;
+          if (rem <= 0) return;
+          cdTotal = Number.isFinite(origTotMs) ? Math.max(rem, origTotMs) : rem;
+          elapsed = rem;
+        } else {
+          elapsed = Number.isFinite(elMs) ? Math.max(0, elMs) : 0;
+        }
+
+        D.runLabel.textContent =
+          mode === "stopwatch" ? "Stopwatch" : "Countdown";
+        const note = D.noteInput.value.trim();
+        D.runNote.textContent = note;
+        D.runNote.style.opacity = note ? "1" : "0";
+
+        if (!Number.isFinite(remMs) && !Number.isFinite(elMs)) {
+          const url = buildUrl();
+          if (url) history.pushState(null, "", url);
+        }
+
+        showOnly(D.run);
+
+        if (mode === "countdown" && elapsed <= 0) {
+          renderTime(0);
+          updateCost(cdTotal);
+          done();
+          return;
+        }
+        startRun();
+      }
+
+      function goSetup() {
+        stopRun();
+        showOnly(D.setup);
+        elapsed = 0;
+        cdTotal = 0;
+        renderTime(0);
+        D.costNum.textContent = "—";
+        D.timer.className = "timer";
+        history.pushState(null, "", location.pathname);
+      }
+
+      /* ══ engine ══ */
+      function startRun() {
+        running = true;
+        startTs = performance.now();
+        D.timer.classList.add("active");
+        raf = requestAnimationFrame(tick);
+      }
+
+      function stopRun() {
+        running = false;
+        cancelAnimationFrame(raf);
+      }
+
+      function tick(now) {
+        if (!running) return;
+        let display, costMs;
+        if (mode === "stopwatch") {
+          display = elapsed + (now - startTs);
+          costMs = display;
+        } else {
+          display = Math.max(0, elapsed - (now - startTs));
+          costMs = cdTotal - display;
+        }
+        renderTime(display);
+        updateCost(costMs);
+        if (mode === "countdown") {
+          D.timer.classList.toggle("danger", display < 10000 && display > 0);
+          if (display <= 0) {
+            done();
+            return;
+          }
+        }
+        raf = requestAnimationFrame(tick);
+      }
+
+      function renderTime(ms) {
+        ms = Math.max(0, ms);
+        D.timerMain.textContent = `${pad2((ms / 3600000) | 0)}:${pad2(((ms % 3600000) / 60000) | 0)}:${pad2(((ms % 60000) / 1000) | 0)}`;
+      }
+
+      function updateCost(ms) {
+        const price = parseFloat(D.priceInput.value) || 0;
+        D.costNum.textContent = price
+          ? ((ms / parseFloat(D.priceUnit.value)) * price).toFixed(2)
+          : "—";
+      }
+
+      function done() {
+        running = false;
+        elapsed = 0;
+        renderTime(0);
+        D.timer.classList.remove("active");
+        let f = 0;
+        const iv = setInterval(() => {
+          D.timer.style.opacity =
+            D.timer.style.opacity === "0.15" ? "1" : "0.15";
+          if (++f >= 8) {
+            clearInterval(iv);
+            D.timer.style.opacity = "1";
+          }
+        }, 260);
+      }
+
+      async function shareLink() {
+        const url = buildUrl();
+        if (!url) {
+          flash(D.shareMsg, "Set a countdown time first");
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          flash(D.shareMsg, "Copied");
+          flash(D.runShareMsg, "Copied");
+        } catch (_) {
+          flash(D.shareMsg, "Clipboard blocked");
+          flash(D.runShareMsg, "Clipboard blocked");
+        }
+      }
+
+      /* ══ init ══ */
+      function init() {
+        const raw = new URLSearchParams(location.search).get("d");
+        if (!raw) return;
+
+        const data = decodeToken(raw);
+        if (!data || data === "tampered") {
+          showOnly(D.invalid);
+          return;
+        }
+
+        setMode(data.mode);
+        D.noteInput.value = data.note || "";
+        D.priceInput.value = data.price || "";
+        D.priceUnit.value = data.u || "60000";
+        updateCounter();
+
+        if (data.mode === "countdown") {
+          const rem = Math.max(0, data.ts * 1000 - Date.now());
+          if (rem <= 0) showSummary(data);
+          else {
+            setCdInputs(rem);
+            goRun(rem, null, data.durSec * 1000);
+          }
+        } else {
+          goRun(null, Math.max(0, Date.now() - data.ts * 1000));
+        }
+      }
+
+      init();
+    </script>
+  </body>
+</html>
